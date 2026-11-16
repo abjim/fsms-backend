@@ -1,4 +1,3 @@
-import { UserRole } from '@prisma/client';
 import { z } from 'zod';
 
 const registerValidationSchema = z.object({
@@ -9,7 +8,9 @@ const registerValidationSchema = z.object({
     .min(6, 'Password must be at least 6 characters'),
   phone: z.string().optional(),
   address: z.string().optional(),
-  role: z.nativeEnum(UserRole).default(UserRole.CUSTOMER),
+  role: z
+    .enum(['CUSTOMER', 'TECHNICIAN'])
+    .default('CUSTOMER'),
   city: z.string().optional(),
   bio: z.string().optional(),
   skills: z.array(z.string()).optional(),

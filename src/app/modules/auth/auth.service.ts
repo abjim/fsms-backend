@@ -11,7 +11,8 @@ import {
 } from './auth.interface';
 
 const registerUser = async (payload: TRegisterPayload) => {
-  const email = payload.email.toLowerCase();
+  const email = payload.email.toLowerCase().trim();
+  const phone = payload.phone?.trim();
 
   const isUserExist = await prisma.user.findUnique({
     where: { email },
@@ -29,11 +30,11 @@ const registerUser = async (payload: TRegisterPayload) => {
   const newUser = await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: {
-        name: payload.name,
+        name: payload.name.trim(),
         email,
         password: hashedPassword,
-        phone: payload.phone,
-        address: payload.address,
+        phone,
+        address: payload.address?.trim(),
         role: payload.role,
       },
       select: {
@@ -49,6 +50,12 @@ const registerUser = async (payload: TRegisterPayload) => {
     });
 
     if (payload.role === UserRole.TECHNICIAN) {
+      const defaultSlots = [6, 0, 1, 2, 3, 4].map((dayOfWeek) => ({
+        dayOfWeek,
+        startTime: '09:00',
+        endTime: '18:00',
+      }));
+
       await tx.technicianProfile.create({
         data: {
           userId: user.id,
@@ -58,6 +65,9 @@ const registerUser = async (payload: TRegisterPayload) => {
           experienceYears: payload.experienceYears || 0,
           hourlyRate: payload.hourlyRate || 0,
           serviceArea: payload.serviceArea,
+          availabilities: {
+            create: defaultSlots,
+          },
         },
       });
     }
@@ -170,6 +180,11 @@ const changePassword = async (
 
   if (!user || user.deletedAt) {
     throw new AppError(404, 'User not found');
+  }
+
+  const demoAccounts = ['admin@fsms.com', 'customer@fsms.com', 'tech@fsms.com'];
+  if (demoAccounts.includes(user.email.toLowerCase())) {
+    throw new AppError(403, 'Password of demo accounts cannot be changed on the live server');
   }
 
   const isPasswordMatch = await bcrypt.compare(
