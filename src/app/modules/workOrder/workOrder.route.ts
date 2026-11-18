@@ -14,6 +14,12 @@ router.post(
   WorkOrderController.assignWorkOrder,
 );
 
+router.get(
+  '/my-assigned',
+  auth(UserRole.TECHNICIAN),
+  WorkOrderController.getAllWorkOrders,
+);
+
 router.get('/', auth(), WorkOrderController.getAllWorkOrders);
 
 router.get('/:id', auth(), WorkOrderController.getWorkOrderById);

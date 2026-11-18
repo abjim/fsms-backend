@@ -25,7 +25,7 @@ const updateMyProfile = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getAllUsers = catchAsync(async (req: Request, res: Response) => {
-  const filters = pick(req.query, ['searchTerm', 'role', 'status']);
+  const filters = pick(req.query, ['searchTerm', 'q', 'role', 'status']);
   const options = pick(req.query, ['page', 'limit', 'sortBy', 'sortOrder']);
 
   const result = await UserService.getAllUsers(filters, options);

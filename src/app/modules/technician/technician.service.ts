@@ -5,7 +5,8 @@ import calculatePagination from '../../utils/calculatePagination';
 
 const getAllTechnicians = async (params: any, options: any) => {
   const { page, limit, skip, sortBy, sortOrder } = calculatePagination(options);
-  const { searchTerm, city, skill, isAvailable } = params;
+  const { city, skill, isAvailable } = params;
+  const searchTerm = params.searchTerm || params.q;
 
   const andConditions: Prisma.TechnicianProfileWhereInput[] = [
     { user: { deletedAt: null } },
@@ -33,6 +34,9 @@ const getAllTechnicians = async (params: any, options: any) => {
     andConditions.push({ isAvailable: isAvailable === 'true' });
   }
 
+  const sortField = sortBy || 'avgRating';
+  const sortDirection = sortOrder || 'desc';
+
   const whereConditions: Prisma.TechnicianProfileWhereInput = {
     AND: andConditions,
   };
@@ -42,7 +46,7 @@ const getAllTechnicians = async (params: any, options: any) => {
       where: whereConditions,
       skip,
       take: limit,
-      orderBy: { [sortBy]: sortOrder },
+      orderBy: { [sortField]: sortDirection },
       include: {
         user: {
           select: {

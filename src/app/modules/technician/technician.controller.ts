@@ -5,7 +5,7 @@ import sendResponse from '../../utils/sendResponse';
 import { TechnicianService } from './technician.service';
 
 const getAllTechnicians = catchAsync(async (req: Request, res: Response) => {
-  const filters = pick(req.query, ['searchTerm', 'city', 'skill', 'isAvailable']);
+  const filters = pick(req.query, ['searchTerm', 'q', 'city', 'skill', 'isAvailable']);
   const options = pick(req.query, ['page', 'limit', 'sortBy', 'sortOrder']);
 
   const result = await TechnicianService.getAllTechnicians(filters, options);

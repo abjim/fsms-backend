@@ -41,7 +41,11 @@ const assignWorkOrder = async (
     throw new AppError(400, 'Technician is currently marked as unavailable');
   }
 
-  const targetDate = new Date(payload.scheduledDate);
+  const dateParts = payload.scheduledDate.split('T')[0].split('-');
+  const year = parseInt(dateParts[0], 10);
+  const month = parseInt(dateParts[1], 10) - 1;
+  const day = parseInt(dateParts[2], 10);
+  const targetDate = new Date(year, month, day, 12, 0, 0);
   const dayOfWeek = targetDate.getDay();
 
   // verify technician works on this day
@@ -68,11 +72,8 @@ const assignWorkOrder = async (
   }
 
   // schedule conflict detection using Prisma transaction
-  const startOfDay = new Date(targetDate);
-  startOfDay.setUTCHours(0, 0, 0, 0);
-
-  const endOfDay = new Date(targetDate);
-  endOfDay.setUTCHours(23, 59, 59, 999);
+  const startOfDay = new Date(year, month, day, 0, 0, 0, 0);
+  const endOfDay = new Date(year, month, day, 23, 59, 59, 999);
 
   const result = await prisma.$transaction(async (tx) => {
     const existingWorkOrders = await tx.workOrder.findMany({

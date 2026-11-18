@@ -81,7 +81,8 @@ const updateMyProfile = async (userId: string, payload: any) => {
 
 const getAllUsers = async (params: any, options: any) => {
   const { page, limit, skip, sortBy, sortOrder } = calculatePagination(options);
-  const { searchTerm, role, status } = params;
+  const { role, status } = params;
+  const searchTerm = params.searchTerm || params.q;
 
   const andConditions: Prisma.UserWhereInput[] = [{ deletedAt: null }];
 
