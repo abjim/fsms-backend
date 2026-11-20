@@ -64,7 +64,8 @@ const getAllServiceRequests = async (
   options: any,
 ) => {
   const { page, limit, skip, sortBy, sortOrder } = calculatePagination(options);
-  const { searchTerm, status, priority, categoryId, city } = params;
+  const { status, priority, categoryId, city } = params;
+  const searchTerm = params.searchTerm || params.q;
 
   const andConditions: Prisma.ServiceRequestWhereInput[] = [
     { deletedAt: null },
@@ -242,7 +243,8 @@ const cancelServiceRequest = async (id: string, user: TAuthUser) => {
 
   if (
     request.status === ServiceRequestStatus.ASSIGNED ||
-    request.status === ServiceRequestStatus.CANCELLED
+    request.status === ServiceRequestStatus.CANCELLED ||
+    request.status === ServiceRequestStatus.REJECTED
   ) {
     throw new AppError(400, `Cannot cancel request in ${request.status} status`);
   }
@@ -264,10 +266,44 @@ const cancelServiceRequest = async (id: string, user: TAuthUser) => {
   return result;
 };
 
+const deleteServiceRequest = async (id: string, user: TAuthUser) => {
+  const request = await prisma.serviceRequest.findFirst({
+    where: { id, deletedAt: null },
+  });
+
+  if (!request) {
+    throw new AppError(404, 'Service request not found');
+  }
+
+  if (user.role === UserRole.CUSTOMER && request.customerId !== user.userId) {
+    throw new AppError(403, 'You cannot delete someone else request');
+  }
+
+  const result = await prisma.serviceRequest.update({
+    where: { id },
+    data: {
+      deletedAt: new Date(),
+      status: ServiceRequestStatus.CANCELLED,
+    },
+  });
+
+  await prisma.auditLog.create({
+    data: {
+      userId: user.userId,
+      action: 'SERVICE_REQUEST_DELETED',
+      entity: 'ServiceRequest',
+      entityId: id,
+    },
+  });
+
+  return result;
+};
+
 export const ServiceRequestService = {
   createServiceRequest,
   getAllServiceRequests,
   getServiceRequestById,
   updateServiceRequest,
   cancelServiceRequest,
+  deleteServiceRequest,
 };

@@ -15,6 +15,12 @@ router.post(
 );
 
 router.get(
+  '/search',
+  auth(UserRole.CUSTOMER, UserRole.ADMIN),
+  ServiceRequestController.getAllServiceRequests,
+);
+
+router.get(
   '/',
   auth(UserRole.CUSTOMER, UserRole.ADMIN),
   ServiceRequestController.getAllServiceRequests,
@@ -37,6 +43,12 @@ router.post(
   '/:id/cancel',
   auth(UserRole.CUSTOMER, UserRole.ADMIN),
   ServiceRequestController.cancelServiceRequest,
+);
+
+router.delete(
+  '/:id',
+  auth(UserRole.CUSTOMER, UserRole.ADMIN),
+  ServiceRequestController.deleteServiceRequest,
 );
 
 export const ServiceRequestRoutes = router;

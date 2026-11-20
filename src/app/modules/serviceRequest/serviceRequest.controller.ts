@@ -21,6 +21,7 @@ const getAllServiceRequests = catchAsync(
   async (req: Request, res: Response) => {
     const filters = pick(req.query, [
       'searchTerm',
+      'q',
       'status',
       'priority',
       'categoryId',
@@ -85,10 +86,24 @@ const cancelServiceRequest = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const deleteServiceRequest = catchAsync(async (req: Request, res: Response) => {
+  const result = await ServiceRequestService.deleteServiceRequest(
+    req.params.id,
+    req.user,
+  );
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: 'Service request soft deleted successfully',
+    data: result,
+  });
+});
+
 export const ServiceRequestController = {
   createServiceRequest,
   getAllServiceRequests,
   getServiceRequestById,
   updateServiceRequest,
   cancelServiceRequest,
+  deleteServiceRequest,
 };
