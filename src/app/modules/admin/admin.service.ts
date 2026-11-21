@@ -147,8 +147,68 @@ const updateUserStatus = async (
   return updatedUser;
 };
 
+const updateUserRole = async (
+  adminId: string,
+  targetUserId: string,
+  role: UserRole,
+) => {
+  const user = await prisma.user.findUnique({
+    where: { id: targetUserId },
+    include: { technicianProfile: true },
+  });
+
+  if (!user || user.deletedAt) {
+    throw new AppError(404, 'User not found');
+  }
+
+  if (user.email.toLowerCase() === config.admin.email.toLowerCase()) {
+    throw new AppError(400, 'Cannot change role of primary demo admin account');
+  }
+
+  const updatedUser = await prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id: targetUserId },
+      data: { role },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+      },
+    });
+
+    if (role === UserRole.TECHNICIAN && !user.technicianProfile) {
+      await tx.technicianProfile.create({
+        data: {
+          userId: targetUserId,
+          city: 'Dhaka',
+          skills: [],
+          experienceYears: 1,
+          hourlyRate: 300,
+        },
+      });
+    }
+
+    await tx.auditLog.create({
+      data: {
+        userId: adminId,
+        action: 'USER_ROLE_UPDATED',
+        entity: 'User',
+        entityId: targetUserId,
+        details: JSON.stringify({ previousRole: user.role, newRole: role }),
+      },
+    });
+
+    return updated;
+  });
+
+  return updatedUser;
+};
+
 export const AdminService = {
   getDashboardStats,
   getAuditLogs,
   updateUserStatus,
+  updateUserRole,
 };

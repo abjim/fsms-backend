@@ -47,6 +47,7 @@ const globalErrorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     success: false,
     statusCode,
     message,
+    errors: errorDetails,
     errorDetails,
     stack: config.env === 'development' ? err?.stack : undefined,
   });

@@ -1,4 +1,4 @@
-import { WorkOrderStatus } from '@prisma/client';
+import { UserRole, WorkOrderStatus } from '@prisma/client';
 import AppError from '../../errors/AppError';
 import { TAuthUser } from '../../interface/common';
 import prisma from '../../shared/prisma';
@@ -93,6 +93,20 @@ const getReportByWorkOrderId = async (
 
   if (!report) {
     throw new AppError(404, 'Service report not found');
+  }
+
+  if (
+    user.role === UserRole.CUSTOMER &&
+    report.workOrder.serviceRequest.customerId !== user.userId
+  ) {
+    throw new AppError(403, 'You do not have permission to view this report');
+  }
+
+  if (
+    user.role === UserRole.TECHNICIAN &&
+    report.workOrder.technician.userId !== user.userId
+  ) {
+    throw new AppError(403, 'You do not have permission to view this report');
   }
 
   return report;

@@ -42,8 +42,23 @@ const updateUserStatus = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const updateUserRole = catchAsync(async (req: Request, res: Response) => {
+  const result = await AdminService.updateUserRole(
+    req.user.userId,
+    req.params.id,
+    req.body.role,
+  );
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: 'User role updated successfully',
+    data: result,
+  });
+});
+
 export const AdminController = {
   getDashboardStats,
   getAuditLogs,
   updateUserStatus,
+  updateUserRole,
 };
