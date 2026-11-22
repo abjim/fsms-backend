@@ -69,6 +69,16 @@ const getMyPayments = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getPaymentById = catchAsync(async (req: Request, res: Response) => {
+  const result = await PaymentService.getPaymentById(req.params.id, req.user);
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: 'Payment details retrieved successfully',
+    data: result,
+  });
+});
+
 export const PaymentController = {
   initiatePayment,
   handleSuccess,
@@ -76,4 +86,5 @@ export const PaymentController = {
   handleCancel,
   handleIpn,
   getMyPayments,
+  getPaymentById,
 };

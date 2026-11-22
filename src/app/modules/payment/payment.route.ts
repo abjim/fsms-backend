@@ -19,7 +19,10 @@ router.post('/ssl/success', PaymentController.handleSuccess);
 router.post('/ssl/fail', PaymentController.handleFail);
 router.post('/ssl/cancel', PaymentController.handleCancel);
 router.post('/ssl/ipn', PaymentController.handleIpn);
+router.post('/webhook', PaymentController.handleIpn);
 
 router.get('/my-history', auth(), PaymentController.getMyPayments);
+
+router.get('/:id', auth(), PaymentController.getPaymentById);
 
 export const PaymentRoutes = router;

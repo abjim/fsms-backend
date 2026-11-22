@@ -65,6 +65,10 @@ const initiatePayment = async (customerId: string, invoiceId: string) => {
 const handleSuccessCallback = async (callbackData: any) => {
   const { tran_id, val_id, amount } = callbackData;
 
+  if (!tran_id) {
+    throw new AppError(400, 'Transaction ID is missing from payment callback');
+  }
+
   const payment = await prisma.payment.findUnique({
     where: { transactionId: tran_id },
     include: { invoice: true },
@@ -233,10 +237,44 @@ const getMyPayments = async (user: TAuthUser, options: any) => {
   };
 };
 
+const getPaymentById = async (id: string, user: TAuthUser) => {
+  const payment = await prisma.payment.findFirst({
+    where: {
+      OR: [{ id }, { transactionId: id }],
+    },
+    include: {
+      invoice: {
+        include: {
+          workOrder: {
+            include: {
+              serviceRequest: true,
+              technician: {
+                include: { user: { select: { id: true, name: true, phone: true } } },
+              },
+            },
+          },
+        },
+      },
+      customer: { select: { id: true, name: true, email: true, phone: true } },
+    },
+  });
+
+  if (!payment) {
+    throw new AppError(404, 'Payment not found');
+  }
+
+  if (user.role === UserRole.CUSTOMER && payment.customerId !== user.userId) {
+    throw new AppError(403, 'You do not have permission to view this payment');
+  }
+
+  return payment;
+};
+
 export const PaymentService = {
   initiatePayment,
   handleSuccessCallback,
   handleFailCallback,
   handleCancelCallback,
   getMyPayments,
+  getPaymentById,
 };
