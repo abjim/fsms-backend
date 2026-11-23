@@ -167,7 +167,7 @@ const main = async () => {
     },
   });
 
-  const customer2 = await prisma.user.create({
+  await prisma.user.create({
     data: {
       name: 'Nusrat Jahan',
       email: 'nusrat@fsms.com',
@@ -198,7 +198,7 @@ const main = async () => {
     },
   });
 
-  const workOrder1 = await prisma.workOrder.create({
+  await prisma.workOrder.create({
     data: {
       serviceRequestId: serviceRequest1.id,
       technicianId: techProfile1.id,

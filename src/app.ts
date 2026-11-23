@@ -11,7 +11,13 @@ import router from './app/routes';
 
 const app: Application = express();
 
-app.use(helmet());
+app.set('trust proxy', 1);
+
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  }),
+);
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -22,12 +28,13 @@ const limiter = rateLimit({
     success: false,
     statusCode: 429,
     message: 'Too many requests from this IP, please try again later',
+    errors: [],
   },
 });
 app.use('/api', limiter);
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true })); // for sslcommerz callback
 app.use(cookieParser());
 app.use(
   cors({
@@ -36,6 +43,7 @@ app.use(
   }),
 );
 
+// swagger css and js was not loading on vercel, so loading them from cdn
 app.use(
   '/api-docs',
   swaggerUi.serve,
@@ -67,6 +75,7 @@ app.get('/health', (req: Request, res: Response) => {
 });
 
 app.use(globalErrorHandler);
+
 app.use(notFound);
 
 export default app;
