@@ -1,19 +1,21 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "title": "Field Service Management System (FSMS) API",
+    "title": "FSMS API",
     "version": "1.0.0",
-    "description": "Comprehensive RESTful API for Field Service Management System with technician dispatching, conflict prevention, SSLCommerz payment processing and audit logging."
+    "description": "API documentation for Field Service Management System backend"
   },
   "servers": [
     {
-      "url": "/api/v1",
-      "description": "API v1 Endpoint"
+      "url": "https://fsms-backend-beta.vercel.app"
+    },
+    {
+      "url": "http://localhost:5000"
     }
   ],
   "components": {
     "securitySchemes": {
-      "BearerAuth": {
+      "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
@@ -21,744 +23,1495 @@
     }
   },
   "paths": {
-    "/auth/register": {
+    "/api/v1/auth/register": {
       "post": {
-        "tags": ["Authentication"],
-        "summary": "Register a new customer or technician",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Register user (Customer or Technician)",
+        "description": "Set role to CUSTOMER or TECHNICIAN. For TECHNICIAN, include city, bio, skills, experienceYears, and hourlyRate.",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["name", "email", "password"],
-                "properties": {
-                  "name": { "type": "string", "example": "Farhan Ahmed" },
-                  "email": { "type": "string", "example": "customer@fsms.com" },
-                  "password": { "type": "string", "example": "Customer@123" },
-                  "phone": { "type": "string", "example": "01722334455" },
-                  "address": { "type": "string", "example": "Banani, Dhaka" },
-                  "role": { "type": "string", "enum": ["CUSTOMER", "TECHNICIAN"], "example": "CUSTOMER" },
-                  "city": { "type": "string", "example": "Dhaka" },
-                  "skills": { "type": "array", "items": { "type": "string" }, "example": ["HVAC", "Electrical"] },
-                  "hourlyRate": { "type": "number", "example": 500 }
-                }
+              "example": {
+                "name": "Sabbir Ahmed",
+                "email": "newtech@fsms.com",
+                "password": "Tech@1234",
+                "phone": "01722334455",
+                "address": "Banani, Dhaka",
+                "role": "TECHNICIAN",
+                "city": "Dhaka",
+                "bio": "Certified AC and HVAC specialist",
+                "skills": [
+                  "HVAC",
+                  "AC Repair"
+                ],
+                "experienceYears": 5,
+                "hourlyRate": 550
               }
             }
           }
         },
         "responses": {
-          "201": { "description": "User registered successfully" },
-          "400": { "description": "Validation failed" },
-          "409": { "description": "User already exists with this email" }
+          "201": {
+            "description": "User registered"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "409": {
+            "description": "User already exists with this email"
+          }
         }
       }
     },
-    "/auth/login": {
+    "/api/v1/auth/login": {
       "post": {
-        "tags": ["Authentication"],
-        "summary": "Authenticate user with email and password",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login",
+        "description": "Use admin@fsms.com (Admin@1234), customer@fsms.com (Customer@123), or tech@fsms.com (Tech@1234), then copy data.accessToken into the Authorize button above.",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["email", "password"],
-                "properties": {
-                  "email": { "type": "string", "example": "admin@fsms.com" },
-                  "password": { "type": "string", "example": "Admin@1234" }
-                }
+              "example": {
+                "email": "admin@fsms.com",
+                "password": "Admin@1234"
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "User logged in successfully" },
-          "401": { "description": "Invalid credentials" }
+          "200": {
+            "description": "Login success"
+          },
+          "401": {
+            "description": "Invalid password"
+          }
         }
       }
     },
-    "/auth/refresh-token": {
+    "/api/v1/auth/refresh-token": {
       "post": {
-        "tags": ["Authentication"],
-        "summary": "Obtain new access token using refresh token",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Refresh access token",
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "refreshToken": { "type": "string" }
-                }
+              "example": {
+                "refreshToken": "refresh token string here"
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Access token generated successfully" }
+          "200": {
+            "description": "Success"
+          }
         }
       }
     },
-    "/auth/change-password": {
+    "/api/v1/auth/change-password": {
       "post": {
-        "tags": ["Authentication"],
-        "summary": "Change current user password",
-        "security": [{ "BearerAuth": [] }],
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Change password",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["oldPassword", "newPassword"],
-                "properties": {
-                  "oldPassword": { "type": "string" },
-                  "newPassword": { "type": "string" }
-                }
+              "example": {
+                "oldPassword": "Tech@1234",
+                "newPassword": "Tech@12345"
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Password updated successfully" }
+          "200": {
+            "description": "Success"
+          }
         }
       }
     },
-    "/users/me": {
+    "/api/v1/users/me": {
       "get": {
-        "tags": ["User Profile"],
-        "summary": "Get authenticated user profile",
-        "security": [{ "BearerAuth": [] }],
-        "responses": {
-          "200": { "description": "Profile retrieved successfully" }
-        }
-      },
-      "patch": {
-        "tags": ["User Profile"],
-        "summary": "Update authenticated user profile",
-        "security": [{ "BearerAuth": [] }],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": { "type": "string" },
-                  "phone": { "type": "string" },
-                  "address": { "type": "string" }
-                }
-              }
-            }
+        "tags": [
+          "User Profile"
+        ],
+        "summary": "Get my profile",
+        "security": [
+          {
+            "bearerAuth": []
           }
-        },
-        "responses": {
-          "200": { "description": "Profile updated successfully" }
-        }
-      }
-    },
-    "/users": {
-      "get": {
-        "tags": ["User Profile"],
-        "summary": "Admin view all users with filters and pagination",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [
-          { "name": "searchTerm", "in": "query", "schema": { "type": "string" } },
-          { "name": "role", "in": "query", "schema": { "type": "string" } },
-          { "name": "status", "in": "query", "schema": { "type": "string" } },
-          { "name": "page", "in": "query", "schema": { "type": "integer" } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
         ],
         "responses": {
-          "200": { "description": "Users retrieved successfully" }
-        }
-      }
-    },
-    "/categories": {
-      "get": {
-        "tags": ["Categories"],
-        "summary": "Get active service categories",
-        "responses": {
-          "200": { "description": "Categories retrieved successfully" }
-        }
-      },
-      "post": {
-        "tags": ["Categories"],
-        "summary": "Admin create service category",
-        "security": [{ "BearerAuth": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["name"],
-                "properties": {
-                  "name": { "type": "string", "example": "HVAC and AC Repair" },
-                  "description": { "type": "string" },
-                  "icon": { "type": "string" }
-                }
-              }
-            }
+          "200": {
+            "description": "Success"
           }
-        },
-        "responses": {
-          "201": { "description": "Category created successfully" }
-        }
-      }
-    },
-    "/categories/{id}": {
-      "get": {
-        "tags": ["Categories"],
-        "summary": "Get category by id",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": {
-          "200": { "description": "Category retrieved successfully" }
         }
       },
       "patch": {
-        "tags": ["Categories"],
-        "summary": "Admin update category",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "User Profile"
+        ],
+        "summary": "Update my profile (also updates technician bio, skills, hourlyRate)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": { "type": "string" },
-                  "description": { "type": "string" },
-                  "isActive": { "type": "boolean" }
-                }
+              "example": {
+                "name": "Farhan Ahmed",
+                "phone": "01722334455",
+                "address": "Gulshan-1, Dhaka",
+                "bio": "Senior field technician",
+                "skills": [
+                  "HVAC",
+                  "Electrical"
+                ],
+                "hourlyRate": 600,
+                "city": "Dhaka"
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Category updated successfully" }
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "tags": [
+          "User Profile"
+        ],
+        "summary": "Get all users (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "searchTerm",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "tags": [
+          "Category"
+        ],
+        "summary": "Get all categories",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Category"
+        ],
+        "summary": "Create category (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "CCTV & Security",
+                "description": "Surveillance cameras, DVR setup and access control systems",
+                "icon": "camera"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Category created"
+          }
+        }
+      }
+    },
+    "/api/v1/categories/{id}": {
+      "get": {
+        "tags": [
+          "Category"
+        ],
+        "summary": "Get category by id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Category"
+        ],
+        "summary": "Update category (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "HVAC & Refrigeration",
+                "description": "Updated category description"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
         }
       },
       "delete": {
-        "tags": ["Categories"],
-        "summary": "Admin soft delete category",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": {
-          "200": { "description": "Category deleted successfully" }
-        }
-      }
-    },
-    "/technicians": {
-      "get": {
-        "tags": ["Technicians"],
-        "summary": "Search and filter technicians by city, skill, availability and rating",
+        "tags": [
+          "Category"
+        ],
+        "summary": "Delete category (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
-          { "name": "searchTerm", "in": "query", "schema": { "type": "string" } },
-          { "name": "city", "in": "query", "schema": { "type": "string" } },
-          { "name": "skill", "in": "query", "schema": { "type": "string" } },
-          { "name": "isAvailable", "in": "query", "schema": { "type": "string" } },
-          { "name": "page", "in": "query", "schema": { "type": "integer" } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Technicians retrieved successfully" }
+          "200": {
+            "description": "Success"
+          }
         }
       }
     },
-    "/technicians/{id}": {
+    "/api/v1/technicians": {
       "get": {
-        "tags": ["Technicians"],
-        "summary": "Get technician detailed profile with schedule and ratings",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Technician"
+        ],
+        "summary": "Get all technicians with search & filter",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search name, city or bio"
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skill",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "isAvailable",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Technician retrieved successfully" }
+          "200": {
+            "description": "Success"
+          }
         }
       }
     },
-    "/technicians/availability": {
+    "/api/v1/technicians/{id}": {
+      "get": {
+        "tags": [
+          "Technician"
+        ],
+        "summary": "Get technician profile details",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/technicians/availability": {
       "put": {
-        "tags": ["Technicians"],
-        "summary": "Technician update weekly availability slots",
-        "security": [{ "BearerAuth": [] }],
+        "tags": [
+          "Technician"
+        ],
+        "summary": "Set weekly availability slots (technician)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["slots"],
-                "properties": {
-                  "slots": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "dayOfWeek": { "type": "integer", "example": 6 },
-                        "startTime": { "type": "string", "example": "09:00" },
-                        "endTime": { "type": "string", "example": "18:00" }
-                      }
-                    }
+              "example": {
+                "slots": [
+                  {
+                    "dayOfWeek": 0,
+                    "startTime": "09:00",
+                    "endTime": "18:00"
+                  },
+                  {
+                    "dayOfWeek": 1,
+                    "startTime": "09:00",
+                    "endTime": "18:00"
+                  },
+                  {
+                    "dayOfWeek": 2,
+                    "startTime": "09:00",
+                    "endTime": "18:00"
+                  },
+                  {
+                    "dayOfWeek": 3,
+                    "startTime": "09:00",
+                    "endTime": "18:00"
+                  },
+                  {
+                    "dayOfWeek": 4,
+                    "startTime": "09:00",
+                    "endTime": "18:00"
+                  },
+                  {
+                    "dayOfWeek": 6,
+                    "startTime": "09:00",
+                    "endTime": "18:00"
                   }
-                }
+                ]
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Availability slots updated successfully" }
+          "200": {
+            "description": "Success"
+          }
         }
       }
     },
-    "/technicians/status": {
+    "/api/v1/technicians/status": {
       "patch": {
-        "tags": ["Technicians"],
-        "summary": "Technician toggle availability status",
-        "security": [{ "BearerAuth": [] }],
+        "tags": [
+          "Technician"
+        ],
+        "summary": "Toggle availability status (technician)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["isAvailable"],
-                "properties": {
-                  "isAvailable": { "type": "boolean", "example": true }
-                }
+              "example": {
+                "isAvailable": true
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Technician status updated successfully" }
+          "200": {
+            "description": "Success"
+          }
         }
       }
     },
-    "/service-requests": {
+    "/api/v1/service-requests": {
       "post": {
-        "tags": ["Service Requests"],
-        "summary": "Customer submit service request",
-        "security": [{ "BearerAuth": [] }],
+        "tags": [
+          "Service Request"
+        ],
+        "summary": "Create service request (customer)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["title", "description", "categoryId", "address", "city", "preferredDate", "preferredTime", "contactPhone"],
-                "properties": {
-                  "title": { "type": "string", "example": "Central AC cooling failure" },
-                  "description": { "type": "string", "example": "Compressor running but no cooling inside floor 3" },
-                  "categoryId": { "type": "string" },
-                  "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"], "example": "HIGH" },
-                  "address": { "type": "string", "example": "Road 11, Banani" },
-                  "city": { "type": "string", "example": "Dhaka" },
-                  "preferredDate": { "type": "string", "example": "2026-11-26" },
-                  "preferredTime": { "type": "string", "example": "10:00" },
-                  "contactPhone": { "type": "string", "example": "01722334455" }
-                }
+              "example": {
+                "title": "AC cooling issue",
+                "description": "Unit not cooling properly, blowing room-temperature air",
+                "categoryId": "category-id-here",
+                "priority": "HIGH",
+                "address": "House 14, Road 7, Banani",
+                "city": "Dhaka",
+                "preferredDate": "2026-12-05",
+                "preferredTime": "10:00",
+                "contactPhone": "01722334455"
               }
             }
           }
         },
         "responses": {
-          "201": { "description": "Service request submitted successfully" }
+          "201": {
+            "description": "Request created"
+          }
         }
       },
       "get": {
-        "tags": ["Service Requests"],
-        "summary": "List service requests (Customer sees own, Admin sees all)",
-        "security": [{ "BearerAuth": [] }],
+        "tags": [
+          "Service Request"
+        ],
+        "summary": "Get service requests (paginated, filter by status)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
-          { "name": "status", "in": "query", "schema": { "type": "string" } },
-          { "name": "priority", "in": "query", "schema": { "type": "string" } },
-          { "name": "categoryId", "in": "query", "schema": { "type": "string" } },
-          { "name": "city", "in": "query", "schema": { "type": "string" } },
-          { "name": "page", "in": "query", "schema": { "type": "integer" } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "priority",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Service requests retrieved successfully" }
+          "200": {
+            "description": "Success"
+          }
         }
       }
     },
-    "/service-requests/{id}": {
+    "/api/v1/service-requests/search": {
       "get": {
-        "tags": ["Service Requests"],
-        "summary": "Get service request by id",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Service Request"
+        ],
+        "summary": "Search service requests",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Service request details retrieved successfully" }
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/service-requests/{id}": {
+      "get": {
+        "tags": [
+          "Service Request"
+        ],
+        "summary": "Get service request details",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
         }
       },
       "patch": {
-        "tags": ["Service Requests"],
-        "summary": "Update service request details or status",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "title": { "type": "string" },
-                  "description": { "type": "string" },
-                  "status": { "type": "string", "enum": ["PENDING", "APPROVED", "ASSIGNED", "CANCELLED", "REJECTED"] }
-                }
-              }
-            }
+        "tags": [
+          "Service Request"
+        ],
+        "summary": "Update or approve/reject service request",
+        "security": [
+          {
+            "bearerAuth": []
           }
-        },
-        "responses": {
-          "200": { "description": "Service request updated successfully" }
-        }
-      }
-    },
-    "/service-requests/{id}/cancel": {
-      "post": {
-        "tags": ["Service Requests"],
-        "summary": "Cancel service request",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": {
-          "200": { "description": "Service request cancelled successfully" }
-        }
-      }
-    },
-    "/work-orders/assign": {
-      "post": {
-        "tags": ["Work Orders"],
-        "summary": "Admin assign technician and schedule work order with conflict check",
-        "security": [{ "BearerAuth": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["serviceRequestId", "technicianId", "scheduledDate", "startTime", "endTime"],
-                "properties": {
-                  "serviceRequestId": { "type": "string" },
-                  "technicianId": { "type": "string" },
-                  "scheduledDate": { "type": "string", "example": "2026-11-26" },
-                  "startTime": { "type": "string", "example": "10:00" },
-                  "endTime": { "type": "string", "example": "12:00" },
-                  "adminNotes": { "type": "string", "example": "Urgent repair request" }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": { "description": "Technician assigned and work order created successfully" },
-          "409": { "description": "Technician schedule conflict detected" }
-        }
-      }
-    },
-    "/work-orders": {
-      "get": {
-        "tags": ["Work Orders"],
-        "summary": "List work orders according to user role",
-        "security": [{ "BearerAuth": [] }],
+        ],
         "parameters": [
-          { "name": "status", "in": "query", "schema": { "type": "string" } },
-          { "name": "scheduledDate", "in": "query", "schema": { "type": "string" } },
-          { "name": "technicianId", "in": "query", "schema": { "type": "string" } },
-          { "name": "page", "in": "query", "schema": { "type": "integer" } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "status": "APPROVED"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated successfully"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Service Request"
+        ],
+        "summary": "Soft delete service request",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Work orders retrieved successfully" }
+          "200": {
+            "description": "Soft deleted successfully"
+          }
         }
       }
     },
-    "/work-orders/{id}": {
-      "get": {
-        "tags": ["Work Orders"],
-        "summary": "Get work order details by id",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+    "/api/v1/service-requests/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Service Request"
+        ],
+        "summary": "Cancel service request (customer or admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "200": { "description": "Work order details retrieved successfully" }
+          "200": {
+            "description": "Request cancelled"
+          }
         }
       }
     },
-    "/work-orders/{id}/status": {
+    "/api/v1/work-orders/assign": {
+      "post": {
+        "tags": [
+          "Work Order"
+        ],
+        "summary": "Assign technician to work order (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "serviceRequestId": "service-request-id-here",
+                "technicianId": "technician-profile-id-here",
+                "scheduledDate": "2026-12-05",
+                "startTime": "10:00",
+                "endTime": "12:00",
+                "adminNotes": "Assigned to senior HVAC technician"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Work order dispatched"
+          },
+          "409": {
+            "description": "Technician schedule conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/work-orders": {
+      "get": {
+        "tags": [
+          "Work Order"
+        ],
+        "summary": "Get work orders (role-based)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/work-orders/my-assigned": {
+      "get": {
+        "tags": [
+          "Work Order"
+        ],
+        "summary": "Get my assigned work orders (technician)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/work-orders/{id}": {
+      "get": {
+        "tags": [
+          "Work Order"
+        ],
+        "summary": "Get work order details",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/work-orders/{id}/status": {
       "patch": {
-        "tags": ["Work Orders"],
-        "summary": "Update work order status (SCHEDULED, EN_ROUTE, IN_PROGRESS, COMPLETED)",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["status"],
-                "properties": {
-                  "status": { "type": "string", "enum": ["SCHEDULED", "EN_ROUTE", "IN_PROGRESS", "COMPLETED", "CANCELLED"] },
-                  "technicianNotes": { "type": "string" }
-                }
-              }
-            }
+        "tags": [
+          "Work Order"
+        ],
+        "summary": "Update work order status (technician or admin)",
+        "security": [
+          {
+            "bearerAuth": []
           }
-        },
-        "responses": {
-          "200": { "description": "Work order status updated successfully" }
-        }
-      }
-    },
-    "/service-reports": {
-      "post": {
-        "tags": ["Service Reports"],
-        "summary": "Technician submit job completion report",
-        "security": [{ "BearerAuth": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["workOrderId", "problemFound", "workSummary", "laborHours"],
-                "properties": {
-                  "workOrderId": { "type": "string" },
-                  "problemFound": { "type": "string", "example": "Capacitor blown and contactor burnt" },
-                  "workSummary": { "type": "string", "example": "Installed 45uF running capacitor and new contactor" },
-                  "partsUsed": { "type": "string", "example": "45uF Capacitor, 2-pole Contactor" },
-                  "laborHours": { "type": "number", "example": 2.5 }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": { "description": "Service report submitted successfully" }
-        }
-      }
-    },
-    "/service-reports/work-order/{workOrderId}": {
-      "get": {
-        "tags": ["Service Reports"],
-        "summary": "Get service report for work order",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [{ "name": "workOrderId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": {
-          "200": { "description": "Service report retrieved successfully" }
-        }
-      }
-    },
-    "/invoices/generate": {
-      "post": {
-        "tags": ["Invoices"],
-        "summary": "Admin generate invoice for completed work order",
-        "security": [{ "BearerAuth": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["workOrderId", "laborCost"],
-                "properties": {
-                  "workOrderId": { "type": "string" },
-                  "laborCost": { "type": "number", "example": 1500 },
-                  "partsCost": { "type": "number", "example": 800 },
-                  "tax": { "type": "number", "example": 100 }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": { "description": "Invoice generated successfully" }
-        }
-      }
-    },
-    "/invoices": {
-      "get": {
-        "tags": ["Invoices"],
-        "summary": "List invoices with pagination and status filter",
-        "security": [{ "BearerAuth": [] }],
+        ],
         "parameters": [
-          { "name": "status", "in": "query", "schema": { "type": "string" } },
-          { "name": "searchTerm", "in": "query", "schema": { "type": "string" } },
-          { "name": "page", "in": "query", "schema": { "type": "integer" } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "status": "EN_ROUTE",
+                "technicianNotes": "Heading towards premises"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status updated"
+          }
+        }
+      }
+    },
+    "/api/v1/service-reports": {
+      "post": {
+        "tags": [
+          "Service Report"
+        ],
+        "summary": "Submit service completion report (technician)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "workOrderId": "work-order-id-here",
+                "problemFound": "Faulty running capacitor and clogged coil",
+                "workSummary": "Replaced capacitor and cleaned coil fins",
+                "partsUsed": "45uF Capacitor, cleaner chemical",
+                "laborHours": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Report submitted"
+          }
+        }
+      }
+    },
+    "/api/v1/service-reports/work-order/{workOrderId}": {
+      "get": {
+        "tags": [
+          "Service Report"
+        ],
+        "summary": "Get report for work order",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workOrderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Invoices retrieved successfully" }
+          "200": {
+            "description": "Success"
+          }
         }
       }
     },
-    "/invoices/{id}": {
-      "get": {
-        "tags": ["Invoices"],
-        "summary": "Get invoice details by id",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": {
-          "200": { "description": "Invoice retrieved successfully" }
-        }
-      }
-    },
-    "/payments/initiate": {
+    "/api/v1/invoices/generate": {
       "post": {
-        "tags": ["Payments (SSLCommerz)"],
-        "summary": "Customer initiate SSLCommerz checkout session for invoice",
-        "security": [{ "BearerAuth": [] }],
+        "tags": [
+          "Invoice"
+        ],
+        "summary": "Generate invoice for completed job (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["invoiceId"],
-                "properties": {
-                  "invoiceId": { "type": "string" }
-                }
+              "example": {
+                "workOrderId": "work-order-id-here",
+                "laborCost": 1200,
+                "partsCost": 650,
+                "tax": 50
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Payment session initiated successfully" }
-        }
-      }
-    },
-    "/payments/ssl/success": {
-      "post": {
-        "tags": ["Payments (SSLCommerz)"],
-        "summary": "SSLCommerz success redirect handler",
-        "responses": {
-          "200": { "description": "Payment verified and completed successfully" }
-        }
-      }
-    },
-    "/payments/ssl/fail": {
-      "post": {
-        "tags": ["Payments (SSLCommerz)"],
-        "summary": "SSLCommerz failure callback",
-        "responses": {
-          "200": { "description": "Payment marked as failed" }
-        }
-      }
-    },
-    "/payments/ssl/cancel": {
-      "post": {
-        "tags": ["Payments (SSLCommerz)"],
-        "summary": "SSLCommerz cancellation callback",
-        "responses": {
-          "200": { "description": "Payment marked as cancelled" }
-        }
-      }
-    },
-    "/payments/ssl/ipn": {
-      "post": {
-        "tags": ["Payments (SSLCommerz)"],
-        "summary": "SSLCommerz Instant Payment Notification (IPN) webhook",
-        "responses": {
-          "200": { "description": "IPN processed successfully" }
-        }
-      }
-    },
-    "/payments/my-history": {
-      "get": {
-        "tags": ["Payments (SSLCommerz)"],
-        "summary": "Customer view payment transaction history",
-        "security": [{ "BearerAuth": [] }],
-        "responses": {
-          "200": { "description": "Payment history retrieved successfully" }
-        }
-      }
-    },
-    "/reviews": {
-      "post": {
-        "tags": ["Reviews"],
-        "summary": "Customer review completed work order and technician",
-        "security": [{ "BearerAuth": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["workOrderId", "rating"],
-                "properties": {
-                  "workOrderId": { "type": "string" },
-                  "rating": { "type": "integer", "minimum": 1, "maximum": 5, "example": 5 },
-                  "comment": { "type": "string", "example": "Fast and clean work. Highly recommended." }
-                }
-              }
-            }
+          "201": {
+            "description": "Invoice generated"
           }
-        },
-        "responses": {
-          "201": { "description": "Review submitted successfully" }
         }
       }
     },
-    "/reviews/technician/{technicianId}": {
+    "/api/v1/invoices": {
       "get": {
-        "tags": ["Reviews"],
-        "summary": "Get reviews for a technician",
-        "parameters": [{ "name": "technicianId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": {
-          "200": { "description": "Reviews retrieved successfully" }
-        }
-      }
-    },
-    "/admin/dashboard-stats": {
-      "get": {
-        "tags": ["Admin"],
-        "summary": "Get aggregate system dashboard metrics",
-        "security": [{ "BearerAuth": [] }],
-        "responses": {
-          "200": { "description": "Dashboard statistics retrieved successfully" }
-        }
-      }
-    },
-    "/admin/audit-logs": {
-      "get": {
-        "tags": ["Admin"],
-        "summary": "Get paginated system audit logs",
-        "security": [{ "BearerAuth": [] }],
+        "tags": [
+          "Invoice"
+        ],
+        "summary": "Get invoices (role-based)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
-          { "name": "action", "in": "query", "schema": { "type": "string" } },
-          { "name": "entity", "in": "query", "schema": { "type": "string" } },
-          { "name": "userId", "in": "query", "schema": { "type": "string" } },
-          { "name": "page", "in": "query", "schema": { "type": "integer" } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Audit logs retrieved successfully" }
+          "200": {
+            "description": "Success"
+          }
         }
       }
     },
-    "/admin/users/{id}/status": {
+    "/api/v1/invoices/{id}": {
+      "get": {
+        "tags": [
+          "Invoice"
+        ],
+        "summary": "Get invoice details",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/initiate": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Initiate SSLCommerz payment (customer)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "invoiceId": "invoice-id-here"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payment gateway URL generated"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/ssl/success": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "SSLCommerz success redirect callback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "tran_id": "FSMS-TXN-1700000000",
+                "val_id": "2026112412345678",
+                "amount": "1900.00",
+                "status": "VALID"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payment completed"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/ssl/fail": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "SSLCommerz fail callback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "tran_id": "FSMS-TXN-1700000000",
+                "status": "FAILED"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payment failed recorded"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/ssl/cancel": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "SSLCommerz cancel callback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "tran_id": "FSMS-TXN-1700000000",
+                "status": "CANCELLED"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payment cancelled recorded"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/ssl/ipn": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "SSLCommerz IPN webhook",
+        "responses": {
+          "200": {
+            "description": "IPN processed"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/webhook": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Payment IPN webhook alias",
+        "responses": {
+          "200": {
+            "description": "Webhook processed"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/my-history": {
+      "get": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Get my payment history (customer)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{id}": {
+      "get": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Get payment details by id or transactionId",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/reviews": {
+      "post": {
+        "tags": [
+          "Review"
+        ],
+        "summary": "Submit review for completed work order (customer)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "workOrderId": "work-order-id-here",
+                "rating": 5,
+                "comment": "Great job, fixed everything on time!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review submitted"
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/technician/{technicianId}": {
+      "get": {
+        "tags": [
+          "Review"
+        ],
+        "summary": "Get reviews for technician",
+        "parameters": [
+          {
+            "name": "technicianId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/dashboard-stats": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get admin dashboard stats (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get system audit logs (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get all users with filtering (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{id}/status": {
       "patch": {
-        "tags": ["Admin"],
-        "summary": "Admin update user status (ACTIVE / SUSPENDED)",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update user status (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["status"],
-                "properties": {
-                  "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"], "example": "ACTIVE" }
-                }
+              "example": {
+                "status": "ACTIVE"
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "User status updated successfully" }
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{id}/role": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update user role (admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "role": "TECHNICIAN"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
         }
       }
     }
